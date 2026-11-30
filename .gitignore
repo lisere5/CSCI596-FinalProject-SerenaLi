@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Build outputs
+*.o
+pdf_cpu
+pdf_global
+pdf_shared
+pdf_twopass
+
+# Run outputs (keep pos.d as the reference input)
+*.out
+*.d
+!pos.d
