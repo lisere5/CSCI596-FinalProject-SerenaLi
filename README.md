@@ -23,6 +23,10 @@ Three CUDA kernels that compute the same histogram:
 | **Shared-memory, block-local** | Each block builds a private `__shared__` histogram, then merges into global once | Fast on-chip atomics; limited by shared-memory size (NHBIN) |
 | **Two-pass** | Pass 1: each block writes its own partial histogram to global memory (no global atomics). Pass 2: a separate kernel reduces the partials | No global contention; extra memory + second kernel launch |
 
+![How each strategy updates the histogram](docs/histogram_methods.svg)
+
+*How each kernel gets pair distances into the histogram. Left: every thread does an atomic on the shared global bins. Middle: threads update a fast on-chip histogram, and each block merges into global once. Right: blocks write private partial histograms, and a second kernel sums them.*
+
 ### Experiments
 
 - **Particle configurations:** random (uniform), clustered (Gaussian blobs), lattice (simple cubic / FCC)
@@ -73,6 +77,7 @@ histograms with `MPI_Reduce`. Measure strong and weak scaling.
 ```
 src/pdf_cpu.c         CPU reference implementation
 src/pdf_global.cu     GPU baseline: global atomics
+docs/                 Figures used in this README
 mpi/hypi_setdevice.cu MPI+CUDA template (basis for the multi-GPU stretch goal)
 scripts/pdf.sl        Slurm job script (USC CARC)
 results/              Benchmark outputs
