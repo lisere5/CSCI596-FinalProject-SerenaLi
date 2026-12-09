@@ -29,10 +29,14 @@ Three CUDA kernels that compute the same histogram:
 
 ### Experiments
 
-- **Particle configurations:** random (uniform), clustered (Gaussian blobs), lattice (simple cubic / FCC)
+- **Particle configurations:** random (uniform), clustered (Gaussian blobs), lattice (simple cubic / FCC),
+  plus the real MD configuration `pos.d` (dense liquid/amorphous) as a reference point
 - **Particle counts:** e.g., N = 4K → 64K+
 - **Histogram sizes:** NHBIN from ~100 to ~10K+ (crossing the shared-memory capacity limit)
 - **Correctness:** every GPU kernel is checked against the CPU reference (`src/pdf_cpu.c`)
+- **Note on bin range:** bins run to R_max = |half-box diagonal|, but g(r) is only physically
+  meaningful up to min(box)/2 (≈13.7 for `pos.d`). With NHBIN = 2000, ~40% of bins lie past
+  that cutoff and receive few counts, which affects how contention is distributed.
 
 ### Strategy selector
 
@@ -41,8 +45,11 @@ From the benchmark results, build a simple rule-based selector that picks a kern
 
 ### Stretch goal: MPI + CUDA
 
-Split the pair computation across multiple GPUs (one MPI rank per GPU), then combine
-histograms with `MPI_Reduce`. Measure strong and weak scaling.
+Split the pair computation across multiple GPUs, then combine histograms with `MPI_Reduce`.
+Measure strong and weak scaling. The starting point is `mpi/pi3.cu` (Assignment 6 Part II):
+one MPI rank per node, one OpenMP thread per GPU, results combined with an MPI reduction.
+For the PDF, the pair range is split instead of the π quadrature range, and NHBIN-length
+histograms are reduced instead of a scalar.
 
 ## Expected Results (hypotheses)
 
@@ -78,10 +85,13 @@ histograms with `MPI_Reduce`. Measure strong and weak scaling.
 src/pdf_cpu.c         CPU reference implementation
 src/pdf_global.cu     GPU baseline: global atomics
 docs/                 Figures used in this README
-mpi/hypi_setdevice.cu MPI+CUDA template (basis for the multi-GPU stretch goal)
-scripts/pdf.sl        Slurm job script (USC CARC)
+mpi/hypi_setdevice.cu MPI+CUDA template from the course
+mpi/pi3.cu            MPI+OpenMP+CUDA π (A6 Part II; basis for the multi-GPU stretch goal)
+scripts/pdf.sl        Slurm job script for the PDF runs (USC CARC)
+scripts/pi3.sl        Slurm job script for pi3 (2 nodes × 2 GPUs)
 results/              Benchmark outputs
 pos.d                 Sample input: 16,384 atoms
+original-as06/        Assignment 6 handout (as06.pdf) and g(r) plot
 ```
 
 ## Build & Run (USC CARC)
