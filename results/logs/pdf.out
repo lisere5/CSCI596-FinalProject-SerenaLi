@@ -1,0 +1,18 @@
+##### CPU reference #####
+Execution time (s) = 8.156740e-01
+##### GPU: global atomics #####
+Execution time (s) = 2.658910e-01
+##### GPU: global atomics (kernel-timed copy) #####
+Kernel time (s) = 1.586381e-02
+Execution time (s) = 1.670420e-01
+##### GPU: shared-memory block-local #####
+Kernel time (s) = 2.985984e-03
+Execution time (s) = 1.579620e-01
+##### GPU: two-pass #####
+Kernel time (s) = 5.612672e-03
+Execution time (s) = 1.613500e-01
+##### Max |g(r) - g_cpu(r)| #####
+pdf_global.d         7.110000e-05
+pdf_global_timed.d   7.110000e-05
+pdf_shared.d         7.110000e-05
+pdf_twopass.d        7.110000e-05

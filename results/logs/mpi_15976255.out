@@ -1,0 +1,23 @@
+nodes=1 gpus_per_node=2 gpus=2
+NVIDIA A40
+NVIDIA A40
+== N=131072 NHBIN=2000 GPUs=2
+myid = 0; mpid = 0: device used = 0; rows [0,38390)
+myid = 0; mpid = 1: device used = 1; rows [38390,131072)
+   histogram identical to 1-GPU run
+== N=262144 NHBIN=2000 GPUs=2
+myid = 0; mpid = 0: device used = 0; rows [0,76781)
+myid = 0; mpid = 1: device used = 1; rows [76781,262144)
+   histogram identical to 1-GPU run
+== N=262144 NHBIN=50000 GPUs=2
+myid = 0; mpid = 0: device used = 0; rows [0,76781)
+myid = 0; mpid = 1: device used = 1; rows [76781,262144)
+   histogram identical to 1-GPU run
+== N=185364 NHBIN=2000 GPUs=2
+myid = 0; mpid = 0: device used = 0; rows [0,54292)
+myid = 0; mpid = 1: device used = 1; rows [54292,185364)
+done: results/mpi_scaling.csv
+131072,2000,1,2,2,shared,141.0250,141.0184,0.0067,83.0173,140.9707,5,yes,"NVIDIA A40"
+262144,2000,1,2,2,shared,565.7633,565.7542,0.0379,330.2275,565.6852,5,yes,"NVIDIA A40"
+262144,50000,1,2,2,global,687.1929,687.0894,0.2247,407.1746,686.8224,5,yes,"NVIDIA A40"
+185364,2000,1,2,2,shared,283.6116,283.6058,0.0067,166.4621,283.5514,5,yes,"NVIDIA A40"

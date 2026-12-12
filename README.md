@@ -1,6 +1,6 @@
 # CUDA Histogramming Strategies for Pair-Distribution Functions
 
-CSCI 596 final project, extending Assignment 6.
+CSCI 596 final project, extending Assignment 6. See the [full report](report.md).
 
 ## Problem
 
@@ -15,90 +15,157 @@ pick the right one automatically?
 
 ## Methods
 
-Three CUDA kernels that compute the same histogram:
+Three CUDA kernels compute the same histogram with the same work layout (the Assignment 6
+grid of 8×8 blocks of 16×16 threads), so only the histogram update differs:
 
-| Strategy | Idea | Trade-off |
-|---|---|---|
-| **Global atomics** (baseline) | Every pair does `atomicAdd` on one global histogram | Simple; high contention on popular bins |
-| **Shared-memory, block-local** | Each block builds a private `__shared__` histogram, then merges into global once | Fast on-chip atomics; limited by shared-memory size (NHBIN) |
-| **Two-pass** | Pass 1: each block writes its own partial histogram to global memory (no global atomics). Pass 2: a separate kernel reduces the partials | No global contention; extra memory + second kernel launch |
+| | Strategy | Where the histogram lives | Trade-off |
+|---|---|---|---|
+| **A** | **Global atomics** (Assignment 6 baseline) | One histogram in global memory; every pair does `atomicAdd` on it | Simple; heavy contention when there are few bins |
+| **B** | **Shared memory, block-local** | One private `__shared__` copy per block, merged into global once | Fast on-chip atomics; histogram must fit in shared memory (≤ 25,344 bins on an A40) |
+| **C** | **Two-pass** | One private copy per block in global memory (64 × NHBIN counters); a second kernel sums them | No contention between blocks; extra memory and a second kernel |
 
 ![How each strategy updates the histogram](docs/histogram_methods.svg)
 
 *How each kernel gets pair distances into the histogram. Left: every thread does an atomic on the shared global bins. Middle: threads update a fast on-chip histogram, and each block merges into global once. Right: blocks write private partial histograms, and a second kernel sums them.*
 
-### Experiments
+## Experiments & Results
 
-- **Particle configurations:** random (uniform), clustered (Gaussian blobs), lattice (simple cubic / FCC),
-  plus the real MD configuration `pos.d` (dense liquid/amorphous) as a reference point
-- **Particle counts:** e.g., N = 4K → 64K+
-- **Histogram sizes:** NHBIN from ~100 to ~10K+ (crossing the shared-memory capacity limit)
-- **Correctness:** every GPU kernel is checked against the CPU reference (`src/pdf_cpu.c`)
-- **Note on bin range:** bins run to R_max = |half-box diagonal|, but g(r) is only physically
-  meaningful up to min(box)/2 (≈13.7 for `pos.d`). With NHBIN = 2000, ~40% of bins lie past
-  that cutoff and receive few counts, which affects how contention is distributed.
-
-### Strategy selector
-
-From the benchmark results, build a simple rule-based selector that picks a kernel given
-(N, NHBIN, configuration type / bin-occupancy statistics).
-
-### Stretch goal: MPI + CUDA
-
-Split the pair computation across multiple GPUs, then combine histograms with `MPI_Reduce`.
-Measure strong and weak scaling. The starting point is `mpi/pi3.cu` (Assignment 6 Part II):
-one MPI rank per node, one OpenMP thread per GPU, results combined with an MPI reduction.
-For the PDF, the pair range is split instead of the π quadrature range, and NHBIN-length
-histograms are reduced instead of a scalar.
-
-## Expected Results (hypotheses)
-
-- **Shared-memory** wins when NHBIN fits in shared memory, especially for **clustered and
-  lattice** data where many pairs land in the same few bins (high global-atomic contention).
-- **Global atomics** stay competitive for **random** data and large NHBIN, where updates are
-  spread out and contention is low.
-- **Two-pass** helps when contention is extreme or NHBIN is too large for shared memory,
-  at the cost of extra memory traffic.
-- **Multi-GPU** should scale close to linearly for large N, since pair work is O(N²) while
-  the histogram reduction is only O(NHBIN).
-
-## Status
-
-- [x] Baseline: CPU reference + GPU global-atomic kernel (from Assignment 6)
-- [ ] Configuration generators (random / clustered / lattice)
-- [ ] Shared-memory kernel
-- [ ] Two-pass kernel
-- [ ] Benchmark sweep + plots
-- [ ] Strategy selector
-- [ ] (Stretch) MPI + CUDA multi-GPU version
-
-**Baseline result** (N = 16,384, NHBIN = 2000, USC CARC):
-
-| Version | Time (s) |
-|---|---|
-| CPU (`pdf_cpu.c`) | 5.78 |
-| GPU global atomics (`pdf_global.cu`) | 0.23 |
+The full write-up, with all tables, figures, and analysis, is in **[report.md](report.md)**.
 
 ## Repository Layout
 
 ```
-src/pdf_cpu.c         CPU reference implementation
-src/pdf_global.cu     GPU baseline: global atomics
-docs/                 Figures used in this README
-mpi/hypi_setdevice.cu MPI+CUDA template from the course
-mpi/pi3.cu            MPI+OpenMP+CUDA π (A6 Part II; basis for the multi-GPU stretch goal)
-scripts/pdf.sl        Slurm job script for the PDF runs (USC CARC)
-scripts/pi3.sl        Slurm job script for pi3 (2 nodes × 2 GPUs)
-results/              Benchmark outputs
-pos.d                 Sample input: 16,384 atoms
-original-as06/        Assignment 6 handout (as06.pdf) and g(r) plot
+README.md
+report.md                  Full project report
+pos.d                      Input: the 16,384-atom MD configuration from Assignment 6
+src/                       C / CUDA sources
+  pdf_cpu.c                  CPU reference (Assignment 6, unchanged)
+  pdf_global.cu              A. global atomics (Assignment 6, unchanged)
+  pdf_global_timed.cu        A + CUDA-event kernel timing
+  pdf_shared.cu              B. block-local shared-memory histograms
+  pdf_twopass.cu             C. per-block partial histograms + reduction kernel
+  pdf_bench.cu               Benchmark driver: A, B, C with runtime NHBIN, one CSV row per policy
+  gen_config.c               Random / clustered / lattice inputs in pos.d format
+  selector.h                 Strategy selector (header-only C) + spread estimate
+  select_policy.c            CLI: select_policy <posfile> <nhbin> -> chosen policy
+  pdf_mpi.cu                 Multi-GPU: MPI (nodes) + OpenMP (GPUs) + CUDA, MPI_Reduce
+slurm/                     CARC job scripts (submit from the repo root)
+  pdf.sl                     Correctness run: CPU, A, B, C on pos.d
+  sweep.sl                   Benchmark sweep (A40) -> results/sweep_*.csv
+  mpi_scaling.sl             Multi-GPU strong/weak scaling -> results/mpi_scaling.csv
+analysis/                  Python, runs locally (CPU only)
+  eval_selector.py           Scores the selector against a sweep -> results/selector_eval.csv
+  plot_results.py            docs/figures/fig1-6 from the sweep
+  plot_mpi.py                docs/figures/fig7-8 from results/mpi_scaling.csv
+results/                   Measured data
+  sweep_full_15933752.csv    Main sweep: 112 cases x 3 policies
+  sweep_mini_15933540.csv    First small test sweep
+  selector_eval.csv          Selector choice vs. measured best, per case
+  mpi_scaling.csv            Multi-GPU runs on A40s
+  mpi_debug_mixed_16033006.csv  2-node run, A40 + P100 (correctness / merge cost only)
+  baseline_a6.txt            Assignment 6 timings
+  logs/                      Slurm output of every run
+docs/                      Figures and the strategy diagram
 ```
+
+## Reproducing the results
+
+Run every command from the repo root. Steps 1–3 run on USC CARC (they need `nvcc` and
+an A40); steps 4–5 run on any machine with Python 3 + matplotlib and `gcc`. Each Slurm
+script builds its own executables.
+
+1. **Correctness check** (CPU, A, B, C on `pos.d`):
+   ```bash
+   sbatch slurm/pdf.sl                       # log: pdf.out; histograms: pdf_*.d
+   ```
+2. **Benchmark sweep** (112 cases × 3 kernels):
+   ```bash
+   sbatch slurm/sweep.sl                     # -> results/sweep_full_<jobid>.csv, log: sweep.out
+   ```
+3. **Multi-GPU runs.** Run the 1-GPU job first; later jobs compare their histograms with it.
+   ```bash
+   sbatch --partition=debug --gpus-per-task=a40:1 --cpus-per-task=1 slurm/mpi_scaling.sl 1   # 1 GPU
+   sbatch --partition=debug slurm/mpi_scaling.sl 2                                            # 1 node x 2 A40
+   sbatch --partition=debug --nodes=2 --gpus-per-task=1 --cpus-per-task=1 slurm/mpi_scaling.sl 1   # 2 nodes x 1 GPU
+   ```
+   Each run appends rows to `results/mpi_scaling.csv` (logs: `mpi_<jobid>.out`). On
+   `debug` the 2-node job gets an A40 and a P100, so its rows are for correctness and
+   merge cost only; `plot_mpi.py` skips mixed-GPU rows.
+4. **Score the selector** (rebuilds every input and runs `src/selector.h` on it):
+   ```bash
+   python3 analysis/eval_selector.py results/sweep_full_<jobid>.csv   # -> results/selector_eval.csv
+   ```
+5. **Make the figures** (run after step 4: `plot_results.py` reads `selector_eval.csv`):
+   ```bash
+   python3 analysis/plot_results.py results/sweep_full_<jobid>.csv results/selector_eval.csv   # -> docs/figures/fig1-6
+   python3 analysis/plot_mpi.py results/mpi_scaling.csv                                       # -> docs/figures/fig7-8
+   ```
+   Both scripts also print the numbers quoted in the Results section.
+
+**Where results live:**
+- `results/`: measured data. The run used in this README is `sweep_full_15933752.csv`; the
+  multi-GPU runs are in `mpi_scaling.csv`, and the 2-node A40 + P100 run in
+  `mpi_debug_mixed_16033006.csv`.
+- `results/logs/`: Slurm output of every run (`pdf*.out`, `sweep.out`, `mpi_*.out`). New
+  jobs write their logs to the repo root.
+- `docs/figures/`: the figures used in this README and in `report.md`.
 
 ## Build & Run (USC CARC)
 
 ```bash
 module load gcc cuda
-gcc  -O2 -o pdf_cpu    src/pdf_cpu.c -lm
-nvcc -O2 -o pdf_global src/pdf_global.cu
-sbatch scripts/pdf.sl      # run from repo root; reads pos.d, writes pdf.d
+gcc  -O2 -o pdf_cpu     src/pdf_cpu.c -lm
+nvcc -O2 -o pdf_global  src/pdf_global.cu
+nvcc -O2 -o pdf_global_timed src/pdf_global_timed.cu
+nvcc -O2 -o pdf_shared  src/pdf_shared.cu     # add -DNHBIN=... to change bin count
+nvcc -O2 -o pdf_twopass src/pdf_twopass.cu
+sbatch slurm/pdf.sl   # run from repo root; reads pos.d and writes pdf_*.d
+```
+
+Run the standalone check with fresh output files and confirm each executable succeeds.
+The script can reuse an existing histogram if an executable fails. The legacy CPU and
+global-atomic executables also lack the benchmark driver’s clamp for a distance exactly
+at the histogram’s upper edge.
+
+### Benchmark sweep
+
+```bash
+sbatch --partition=debug --time=00:10:00 slurm/sweep.sl mini   # quick test (35 planned cases)
+sbatch slurm/sweep.sl                                          # full sweep
+```
+
+The script builds `gen_config` and `pdf_bench` itself (pinned `gcc/13.3.0`, `cuda/12.6.3`),
+generates inputs into `inputs/`, and appends one CSV row per policy per case to
+`results/sweep_<mode>_<jobid>.csv`. Columns: config, N, NHBIN, policy, status
+(`ok` / `MISMATCH` / `skipped_shmem`), median/min/max kernel ms, bins that differ from global
+atomics (should be 0), CPU count difference (N ≤ 16K; small nonzero values are bin-edge
+rounding; this column sums absolute per-bin count differences), `eff_bins` (how many bins the pairs are effectively spread over; low = high
+contention), `max_bin_frac`, and GPU name.
+
+### Strategy selector
+
+```
+1. NHBIN x 4 B fits in shared memory (A40: <= ~25K bins)  ->  shared
+2. else spread = effective bins / NHBIN < 0.1               ->  twopass  (spiky, e.g. lattice)
+3. else                                                     ->  global   (evenly spread)
+```
+
+`spread` is estimated before the run from 20,000 randomly sampled pairs (~0.2 ms on a laptop
+CPU at N = 64K), using the same distance/bin math as the kernels. Rule 1 needs no sampling.
+
+```bash
+gcc -O2 -o select_policy src/select_policy.c -lm
+./select_policy pos.d 50000                 # policy=global spread=0.5608 ...
+python3 analysis/eval_selector.py results/sweep_full_15933752.csv
+```
+
+### Multi-GPU (MPI + OpenMP + CUDA)
+
+Uses the course's build recipe (`module load usc cuda`, `nvcc -Xcompiler -fopenmp ... -lmpi -lgomp`);
+the job script builds everything itself. Run the 1-GPU job first (it is the reference):
+
+```bash
+sbatch --partition=debug --gpus-per-task=a40:1 --cpus-per-task=1 slurm/mpi_scaling.sl 1
+sbatch --partition=debug slurm/mpi_scaling.sl 2      # 1 node x 2 GPUs
+sbatch --nodes=2 slurm/mpi_scaling.sl 2              # 2 nodes x 2 GPUs (gpu partition)
 ```

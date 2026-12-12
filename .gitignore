@@ -1,14 +1,23 @@
 # macOS
 .DS_Store
 
-# Build outputs
+# Build outputs (binaries are built at the repo root or in build/)
 *.o
+build/
 pdf_cpu
 pdf_global
+pdf_global_timed
 pdf_shared
 pdf_twopass
+pdf_bench
+pdf_mpi
+gen_config
+select_policy
 
-# Run outputs (keep pos.d as the reference input)
+# Run outputs (pos.d is the reference input; Slurm logs are kept in results/logs/)
 *.out
+!results/logs/*.out
 *.d
 !pos.d
+inputs/
+results/mpi_hist/
