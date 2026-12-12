@@ -1,0 +1,132 @@
+NVIDIA A40, 580.159.04
+mode=full  output=results/sweep_full_15933752.csv
+== random N=4096 NHBIN=100
+== random N=4096 NHBIN=500
+== random N=4096 NHBIN=2000
+== random N=4096 NHBIN=8000
+== random N=4096 NHBIN=12000
+== random N=4096 NHBIN=20000
+== random N=4096 NHBIN=50000
+== random N=8192 NHBIN=100
+== random N=8192 NHBIN=500
+== random N=8192 NHBIN=2000
+== random N=8192 NHBIN=8000
+== random N=8192 NHBIN=12000
+== random N=8192 NHBIN=20000
+== random N=8192 NHBIN=50000
+== random N=16384 NHBIN=100
+== random N=16384 NHBIN=500
+== random N=16384 NHBIN=2000
+== random N=16384 NHBIN=8000
+== random N=16384 NHBIN=12000
+== random N=16384 NHBIN=20000
+== random N=16384 NHBIN=50000
+== random N=32768 NHBIN=100
+== random N=32768 NHBIN=500
+== random N=32768 NHBIN=2000
+== random N=32768 NHBIN=8000
+== random N=32768 NHBIN=12000
+== random N=32768 NHBIN=20000
+== random N=32768 NHBIN=50000
+== random N=65536 NHBIN=100
+== random N=65536 NHBIN=500
+== random N=65536 NHBIN=2000
+== random N=65536 NHBIN=8000
+== random N=65536 NHBIN=12000
+== random N=65536 NHBIN=20000
+== random N=65536 NHBIN=50000
+== clustered N=4096 NHBIN=100
+== clustered N=4096 NHBIN=500
+== clustered N=4096 NHBIN=2000
+== clustered N=4096 NHBIN=8000
+== clustered N=4096 NHBIN=12000
+== clustered N=4096 NHBIN=20000
+== clustered N=4096 NHBIN=50000
+== clustered N=8192 NHBIN=100
+== clustered N=8192 NHBIN=500
+== clustered N=8192 NHBIN=2000
+== clustered N=8192 NHBIN=8000
+== clustered N=8192 NHBIN=12000
+== clustered N=8192 NHBIN=20000
+== clustered N=8192 NHBIN=50000
+== clustered N=16384 NHBIN=100
+== clustered N=16384 NHBIN=500
+== clustered N=16384 NHBIN=2000
+== clustered N=16384 NHBIN=8000
+== clustered N=16384 NHBIN=12000
+== clustered N=16384 NHBIN=20000
+== clustered N=16384 NHBIN=50000
+== clustered N=32768 NHBIN=100
+== clustered N=32768 NHBIN=500
+== clustered N=32768 NHBIN=2000
+== clustered N=32768 NHBIN=8000
+== clustered N=32768 NHBIN=12000
+== clustered N=32768 NHBIN=20000
+== clustered N=32768 NHBIN=50000
+== clustered N=65536 NHBIN=100
+== clustered N=65536 NHBIN=500
+== clustered N=65536 NHBIN=2000
+== clustered N=65536 NHBIN=8000
+== clustered N=65536 NHBIN=12000
+== clustered N=65536 NHBIN=20000
+== clustered N=65536 NHBIN=50000
+== lattice N=4096 NHBIN=100
+== lattice N=4096 NHBIN=500
+== lattice N=4096 NHBIN=2000
+== lattice N=4096 NHBIN=8000
+== lattice N=4096 NHBIN=12000
+== lattice N=4096 NHBIN=20000
+== lattice N=4096 NHBIN=50000
+== lattice N=8192 NHBIN=100
+== lattice N=8192 NHBIN=500
+== lattice N=8192 NHBIN=2000
+== lattice N=8192 NHBIN=8000
+== lattice N=8192 NHBIN=12000
+== lattice N=8192 NHBIN=20000
+== lattice N=8192 NHBIN=50000
+== lattice N=16384 NHBIN=100
+== lattice N=16384 NHBIN=500
+== lattice N=16384 NHBIN=2000
+== lattice N=16384 NHBIN=8000
+== lattice N=16384 NHBIN=12000
+== lattice N=16384 NHBIN=20000
+== lattice N=16384 NHBIN=50000
+== lattice N=32768 NHBIN=100
+== lattice N=32768 NHBIN=500
+== lattice N=32768 NHBIN=2000
+== lattice N=32768 NHBIN=8000
+== lattice N=32768 NHBIN=12000
+== lattice N=32768 NHBIN=20000
+== lattice N=32768 NHBIN=50000
+== lattice N=65536 NHBIN=100
+== lattice N=65536 NHBIN=500
+== lattice N=65536 NHBIN=2000
+== lattice N=65536 NHBIN=8000
+== lattice N=65536 NHBIN=12000
+== lattice N=65536 NHBIN=20000
+== lattice N=65536 NHBIN=50000
+== pos.d NHBIN=100
+== pos.d NHBIN=500
+== pos.d NHBIN=2000
+== pos.d NHBIN=8000
+== pos.d NHBIN=12000
+== pos.d NHBIN=20000
+== pos.d NHBIN=50000
+done: results/sweep_full_15933752.csv
+ok rows: 320
+random,4096,50000,shared,skipped_shmem,,,,5,,,28193.8,0.000062,"NVIDIA A40"
+random,8192,50000,shared,skipped_shmem,,,,5,,,28257.0,0.000058,"NVIDIA A40"
+random,16384,50000,shared,skipped_shmem,,,,5,,,28269.7,0.000056,"NVIDIA A40"
+random,32768,50000,shared,skipped_shmem,,,,5,,,28273.4,0.000055,"NVIDIA A40"
+random,65536,50000,shared,skipped_shmem,,,,5,,,28274.6,0.000055,"NVIDIA A40"
+clustered,4096,50000,shared,skipped_shmem,,,,5,,,34948.9,0.000056,"NVIDIA A40"
+clustered,8192,50000,shared,skipped_shmem,,,,5,,,34800.8,0.000054,"NVIDIA A40"
+clustered,16384,50000,shared,skipped_shmem,,,,5,,,34111.7,0.000055,"NVIDIA A40"
+clustered,32768,50000,shared,skipped_shmem,,,,5,,,33049.7,0.000057,"NVIDIA A40"
+clustered,65536,50000,shared,skipped_shmem,,,,5,,,31972.9,0.000061,"NVIDIA A40"
+lattice,4096,50000,shared,skipped_shmem,,,,5,,,78.4,0.023443,"NVIDIA A40"
+lattice,8192,50000,shared,skipped_shmem,,,,5,,,132.0,0.015554,"NVIDIA A40"
+lattice,16384,50000,shared,skipped_shmem,,,,5,,,201.3,0.011608,"NVIDIA A40"
+lattice,32768,50000,shared,skipped_shmem,,,,5,,,307.8,0.007324,"NVIDIA A40"
+lattice,65536,50000,shared,skipped_shmem,,,,5,,,490.9,0.004875,"NVIDIA A40"
+posd,16384,50000,shared,skipped_shmem,,,,5,,,28259.1,0.000056,"NVIDIA A40"
